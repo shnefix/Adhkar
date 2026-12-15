@@ -10,6 +10,7 @@ room = "2.8.5"
 hilt = "2.60.1"
 junit = "4.13.2"
 orgJson = "20260814"
+robolectric = "4.18.1"
 adhan = "1.2.1"
 androidxTest = "1.7.0"
 androidxTestRules = "1.7.0"
@@ -31,6 +32,8 @@ hilt-compiler = { module = "com.google.dagger:hilt-compiler", version.ref = "hil
 junit = { module = "junit:junit", version.ref = "junit" }
 # Android's own org.json is only a stub in local unit tests; this is the real one for ImportJson / Tracking tests.
 org-json = { module = "org.json:json", version.ref = "orgJson" }
+# Runs the real screens on the PC, so the main path is tested without a phone or an emulator.
+robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 adhan = { module = "com.batoulapps.adhan:adhan", version.ref = "adhan" }
 androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidxTest" }
 androidx-test-rules = { module = "androidx.test:rules", version.ref = "androidxTestRules" }

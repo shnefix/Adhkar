@@ -11,6 +11,7 @@ import com.batoulapps.adhan.data.DateComponents
 import java.util.Calendar
 import java.util.Date
 import java.util.TimeZone
+import kotlin.math.abs
 
 /**
  * Morning and evening azkar follow the prayer times (the method and Asr school chosen in Settings, Egyptian by default):
@@ -57,7 +58,23 @@ object PrayerSessions {
     ): PrayerTimes {
         val day = Calendar.getInstance(zone).apply { timeInMillis = at }
         val date = DateComponents(day.get(Calendar.YEAR), day.get(Calendar.MONTH) + 1, day.get(Calendar.DAY_OF_MONTH))
-        return PrayerTimes(Coordinates(lat, lng), date, params)
+        var times = PrayerTimes(Coordinates(lat, lng), date, params)
+        // Near the poles the sun may not rise or set that day, and adhan then leaves every time null. The nearest
+        // latitude with a normal day is used instead, so reminders and widgets keep working there.
+        var at = lat
+        while (!times.usable() && abs(at) > POLAR_STEP) {
+            at -= if (at > 0) POLAR_STEP else -POLAR_STEP
+            times = PrayerTimes(Coordinates(at, lng), date, params)
+        }
+        return times
+    }
+
+    private const val POLAR_STEP = 0.5
+
+    /** Every time exists and they follow each other (a "day" of a few minutes can put Asr after sunset). */
+    private fun PrayerTimes.usable(): Boolean {
+        val all = listOf<Date?>(fajr, sunrise, dhuhr, asr, maghrib, isha)
+        return all.zipWithNext().all { (a, b) -> a != null && b != null && a.before(b) }
     }
 
     /** Adhan's times are whole minutes plus milliseconds left over from the clock; drop those so results are stable. */
@@ -126,14 +143,27 @@ object PrayerSessions {
     const val SLEEP_SCHEDULE = "s"
     const val SLEEP_FOLDER = DefaultFolders.SLEEP
 
-    /** Next before-sleep reminder: the chosen time after Isha, strictly after [now]; null without a location. */
+    /** In summer Isha can come after midnight (London, June): the before-sleep reminder never waits past this hour. */
+    const val SLEEP_LATEST_HOUR = 23
+
+    /** [SLEEP_LATEST_HOUR] on the local day containing [at]. */
+    private fun latestSleep(at: Long, zone: TimeZone) = Calendar.getInstance(zone).apply {
+        timeInMillis = at
+        set(Calendar.HOUR_OF_DAY, SLEEP_LATEST_HOUR); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+    }.timeInMillis
+
+    /**
+     * Next before-sleep reminder: the chosen time after Isha, but no later than [SLEEP_LATEST_HOUR], strictly after
+     * [now]; null without a location.
+     */
     fun nextAfterIsha(
         now: Long, loc: Pair<Double, Double>? = AppPrefs.location(), zone: TimeZone = TimeZone.getDefault(),
         delayMs: Long = AppPrefs.sessionDelayMinutes(SLEEP_SCHEDULE) * 60_000L
     ): Long? {
         val (lat, lng) = loc ?: return null
         for (d in 0..1) {
-            val at = minute(timesOn(dayShift(now, d, zone), lat, lng, zone).isha) + delayMs
+            val day = dayShift(now, d, zone)
+            val at = minOf(minute(timesOn(day, lat, lng, zone).isha) + delayMs, latestSleep(day, zone))
             if (at > now) return at
         }
         return null

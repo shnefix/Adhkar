@@ -25,6 +25,7 @@ object AppPrefs {
     private const val K_POS = "pos_"      // pos_<folderId> = last zikr id
     private const val K_POSC = "posc_"    // posc_<folderId> = its count
     private const val K_POST = "post_"    // post_<folderId> = when it was saved (ms)
+    private const val K_REM_CARD = "reminders_card"
     private const val K_LAT = "loc_lat"
     private const val K_LNG = "loc_lng"
     private const val K_LOC_ASKED = "loc_asked"
@@ -121,6 +122,10 @@ object AppPrefs {
     fun reminderOn(key: String, default: Boolean) = sp.getBoolean(K_REM + key, default)
     fun notificationsOn() = sp.getBoolean(K_NOTIF, true)
     fun setNotificationsOn(v: Boolean) = sp.edit().putBoolean(K_NOTIF, v).apply()
+
+    /** Home's "Turn on reminders" card, until the user puts it away with "Not now". */
+    fun remindersCardOn() = sp.getBoolean(K_REM_CARD, true)
+    fun dismissRemindersCard() = sp.edit().putBoolean(K_REM_CARD, false).apply()
 
     // ---------- Location (for prayer times) ----------
     /** Last known (latitude, longitude), or null before the first location fix. */

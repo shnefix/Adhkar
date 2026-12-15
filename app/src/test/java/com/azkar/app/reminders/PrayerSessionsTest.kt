@@ -71,6 +71,35 @@ class PrayerSessionsTest {
     }
 
     @Test
+    fun beforeSleepNeverWaitsPastElevenAtNight() {
+        val london = 51.5 to -0.12
+        val uk = TimeZone.getTimeZone("Europe/London")
+        fun june(day: Int, h: Int, m: Int = 0) = Calendar.getInstance(uk).apply { clear(); set(2026, Calendar.JUNE, day, h, m) }.timeInMillis
+        val delay = 120 * 60_000L
+        // Isha is after midnight in London that week: two hours later would be 3 am.
+        assertTrue(PrayerSessions.timesOn(june(21, 12), london.first, london.second, uk).isha.time > june(22, 0))
+        assertEquals(june(21, 23), PrayerSessions.nextAfterIsha(june(21, 12), london, uk, delay))
+        // Opened after midnight: tonight's reminder is still ahead.
+        assertEquals(june(22, 23), PrayerSessions.nextAfterIsha(june(22, 0, 10), london, uk, delay))
+    }
+
+    @Test
+    fun placesWithNoSunriseOrSunsetStillHavePrayerTimes() {
+        val oslo = TimeZone.getTimeZone("Europe/Oslo")
+        val places = listOf(69.65 to 18.96, 66.5 to 25.7, 78.2 to 15.6, 90.0 to 0.0, -77.8 to 166.7)
+        for (month in 0..11) for (loc in places) {
+            val noon = Calendar.getInstance(oslo).apply { clear(); set(2026, month, 21, 12, 0) }.timeInMillis
+            val t = PrayerSessions.timesOn(noon, loc.first, loc.second, oslo)
+            assertTrue("$loc $month", t.fajr.before(t.dhuhr) && t.dhuhr.before(t.asr) && t.asr.before(t.maghrib) && t.maghrib.before(t.isha))
+            Session.values().forEach { s ->
+                assertTrue(PrayerSessions.nextReminder(s, noon, loc, oslo)!! > noon)
+                assertTrue(PrayerSessions.endAfter(s, noon, loc, oslo)!! > noon)
+            }
+            assertTrue(PrayerSessions.nextAfterIsha(noon, loc, oslo)!! > noon)
+        }
+    }
+
+    @Test
     fun sessionsEndAtDhuhrAndMaghrib() {
         assertEquals(PrayerSessions.minute(today.dhuhr), PrayerSessions.endAfter(Session.MORNING, at(7), cairo, zone))
         assertEquals(PrayerSessions.minute(today.maghrib), PrayerSessions.endAfter(Session.EVENING, at(15, 30), cairo, zone))

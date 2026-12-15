@@ -14,6 +14,17 @@
 <TextView style="@style/TM" android:text="@string/customize" android:textSize="14sp" android:maxLines="1" android:ellipsize="end" android:textColor="@color/text" android:layout_marginStart="8dp" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
 </LinearLayout>
 </LinearLayout>
+<LinearLayout android:orientation="vertical" android:id="@+id/reminders_card" android:visibility="gone" android:background="@drawable/bg_card24" android:padding="16dp" android:layout_marginTop="16dp" android:layout_width="match_parent" android:layout_height="wrap_content">
+<LinearLayout android:orientation="horizontal" android:gravity="center_vertical" android:layout_width="match_parent" android:layout_height="wrap_content">
+<ImageView android:importantForAccessibility="no" android:src="@drawable/ic_bell_1p75" android:layout_width="22dp" android:layout_height="22dp" app:tint="@color/gold"/>
+<TextView style="@style/TB" android:text="@string/home_reminders_title" android:textSize="16sp" android:textAlignment="viewStart" android:layout_marginStart="12dp" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"/>
+</LinearLayout>
+<TextView style="@style/T" android:text="@string/home_reminders_message" android:textSize="14sp" android:textColor="@color/muted" android:textAlignment="viewStart" android:layout_marginTop="8dp" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+<LinearLayout android:orientation="horizontal" android:gravity="end" android:layout_marginTop="8dp" android:layout_width="match_parent" android:layout_height="wrap_content">
+<TextView style="@style/TM" android:id="@+id/btn_reminders_later" android:text="@string/not_now" android:textSize="14sp" android:textColor="@color/muted" android:gravity="center" android:paddingStart="16dp" android:paddingEnd="16dp" android:clickable="true" android:focusable="true" android:layout_width="wrap_content" android:layout_height="48dp"/>
+<TextView style="@style/TB" android:id="@+id/btn_reminders_on" android:text="@string/home_reminders_turn_on" android:textSize="14sp" android:textColor="@color/gold" android:gravity="center" android:paddingStart="16dp" android:paddingEnd="8dp" android:clickable="true" android:focusable="true" android:layout_width="wrap_content" android:layout_height="48dp"/>
+</LinearLayout>
+</LinearLayout>
 <LinearLayout android:orientation="vertical" android:id="@+id/sections" android:layout_marginTop="0dp" android:layout_width="match_parent" android:layout_height="wrap_content"/>
 </LinearLayout>
 </ScrollView>

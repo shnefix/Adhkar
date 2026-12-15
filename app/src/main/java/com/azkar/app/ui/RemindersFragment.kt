@@ -2,34 +2,26 @@ package com.azkar.app.ui
 
 import android.app.AlarmManager
 import android.app.TimePickerDialog
-import android.Manifest
 import android.content.Context
 import android.content.DialogInterface
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.text.format.DateFormat
-import android.view.Gravity
 import android.view.View
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
-import androidx.core.app.NotificationManagerCompat
 import androidx.fragment.app.Fragment
-import com.azkar.app.ThemeMode
 import com.azkar.app.R
 import com.azkar.app.data.Schedule
 import com.azkar.app.data.AppPrefs
 import com.azkar.app.data.Store
 import com.azkar.app.data.Tracking
-import com.azkar.app.reminders.Cities
-import com.azkar.app.reminders.LocationUpdater
 import com.azkar.app.reminders.PrayerSessions
 import com.azkar.app.reminders.ReminderScheduler
 import com.azkar.app.widgets.WidgetUpdater
@@ -88,89 +80,18 @@ private val NUDGE_LEADS = listOf(15, 30, 45, 60, 90)
 
 class RemindersFragment : Fragment(R.layout.fragment_reminders) {
 
-    private var onPermissionResult: ((Boolean) -> Unit)? = null
+    private val notifications = NotificationAccess(this)
     private var syncing = false
-
-    private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        val callback = onPermissionResult
-        onPermissionResult = null
-        if (!granted) showPermissionDenied()
-        callback?.invoke(granted)
-    }
-
-    /** The runtime permission (Android 13+) and the app's notification switch in system settings. */
-    private fun hasNotificationPermission(): Boolean =
-        (Build.VERSION.SDK_INT < 33 ||
-            requireContext().checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) &&
-            NotificationManagerCompat.from(requireContext()).areNotificationsEnabled()
-
-    private fun requestNotifications(callback: (Boolean) -> Unit) {
-        if (hasNotificationPermission()) {
-            callback(true)
-            return
-        }
-        val askable = Build.VERSION.SDK_INT >= 33 &&
-            requireContext().checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        when {
-            // Granted, but switched off in system settings (any Android version): only Settings can turn it back on.
-            !askable -> { showBlockedDialog(); callback(false) }
-            // Denied once before: explain why, then ask again.
-            shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS) ->
-                AlertDialog.Builder(requireContext())
-                    .setTitle(R.string.notif_rationale_title)
-                    .setMessage(R.string.notif_rationale_message)
-                    .setPositiveButton(R.string.allow) { _, _ ->
-                        onPermissionResult = callback
-                        permission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    }
-                    .setNegativeButton(R.string.not_now) { _, _ -> callback(false) }
-                    .setOnCancelListener { callback(false) }
-                    .show()
-            else -> {
-                onPermissionResult = callback
-                permission.launch(Manifest.permission.POST_NOTIFICATIONS)
-            }
-        }
-    }
-
-    /**
-     * After a refusal: a first "no" gets a short note; once Android stops showing the prompt ("don't ask again"),
-     * the only way back is the app's notification settings, so offer to open them.
-     */
-    private fun showPermissionDenied() {
-        if (Build.VERSION.SDK_INT >= 33 && !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) {
-            showBlockedDialog()
-        } else {
-            Toast.makeText(requireContext(), R.string.notif_denied_toast, Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    private fun showBlockedDialog() {
-        val ctx = requireContext()
-        AlertDialog.Builder(ctx)
-            .setTitle(R.string.notif_denied_title)
-            .setMessage(R.string.notif_denied_message)
-            .setPositiveButton(R.string.open_settings) { _, _ ->
-                val settings = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)
-                try {
-                    startActivity(settings)
-                } catch (e: android.content.ActivityNotFoundException) {
-                    startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + ctx.packageName)))
-                }
-            }
-            .setNegativeButton(R.string.not_now, null)
-            .show()
-    }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val ctx = requireContext()
         view.findViewById<View>(R.id.btn_back).setOnClickListener { nav().pop() }
 
         view.findViewById<ToggleSwitch>(R.id.sw_all).apply {
-            on = AppPrefs.notificationsOn() && hasNotificationPermission()
+            on = AppPrefs.notificationsOn() && notifications.granted()
             onToggle = { v ->
                 if (!syncing) {
-                    if (v) requestNotifications { granted ->
+                    if (v) notifications.request { granted ->
                         if (granted) { AppPrefs.setNotificationsOn(true); ReminderScheduler.rescheduleAll(ctx) }
                         renderList()
                     } else {
@@ -183,8 +104,8 @@ class RemindersFragment : Fragment(R.layout.fragment_reminders) {
         }
         view.findViewById<View>(R.id.btn_add_rem).setOnClickListener { edit(null) }
         view.findViewById<View>(R.id.btn_test_notification).setOnClickListener {
-            requestNotifications { granted ->
-                if (!granted) return@requestNotifications
+            notifications.request { granted ->
+                if (!granted) return@request
                 val base = Store.schedules().firstOrNull() ?: Schedule("test", "", "", 8, 0, true, null)
                 ReminderScheduler.notify(ctx, base.copy(
                     title = getString(R.string.test_notification),
@@ -245,7 +166,7 @@ class RemindersFragment : Fragment(R.layout.fragment_reminders) {
             ReminderScheduler.rescheduleAll(requireContext())   // picks up a newly granted exact-alarm permission
             // Notifications may have been switched on or off in system settings meanwhile.
             syncing = true
-            view?.findViewById<ToggleSwitch>(R.id.sw_all)?.on = AppPrefs.notificationsOn() && hasNotificationPermission()
+            view?.findViewById<ToggleSwitch>(R.id.sw_all)?.on = AppPrefs.notificationsOn() && notifications.granted()
             syncing = false
             renderList()
         }
@@ -262,7 +183,7 @@ class RemindersFragment : Fragment(R.layout.fragment_reminders) {
         root.findViewById<View>(R.id.rem_empty).visibility = if (all.isEmpty()) View.VISIBLE else View.GONE
         root.findViewById<TextView>(R.id.notif_sub).text =
             when {
-                !hasNotificationPermission() -> getString(R.string.notif_blocked_sub)
+                !notifications.granted() -> getString(R.string.notif_blocked_sub)
                 !globalOn -> getString(R.string.reminders_paused)
                 else -> getString(R.string.reminders_on_count, all.count { it.enabled }, all.size)
             }
@@ -280,7 +201,7 @@ class RemindersFragment : Fragment(R.layout.fragment_reminders) {
                 contentDescription = getString(R.string.reminder_switch_description, s.title)
                 on = s.enabled
                 onToggle = { isOn ->
-                    if (isOn) requestNotifications { granted ->
+                    if (isOn) notifications.request { granted ->
                         if (granted) {
                             val u = s.copy(enabled = true)
                             Store.upsertSchedule(u); ReminderScheduler.apply(ctx, u)
@@ -400,7 +321,7 @@ class RemindersFragment : Fragment(R.layout.fragment_reminders) {
                 ReminderScheduler.cancel(ctx, s.id)   // drop the old alarm, then set the new time
                 ReminderScheduler.apply(ctx, s)
                 dlg.dismiss()
-                if (s.enabled) requestNotifications { ok ->
+                if (s.enabled) notifications.request { ok ->
                     if (ok) ReminderScheduler.apply(ctx, s) else Store.upsertSchedule(s.copy(enabled = false))
                     renderList()
                 } else renderList()

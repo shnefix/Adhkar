@@ -251,7 +251,10 @@ class ReaderFragment : Fragment(R.layout.fragment_reader), HandlesOwnInsets {
             }
             onPage = page@{ dir ->
                 if (!alive) return@page
+                val from = rn.index
                 if (dir > 0) rn.next() else rn.prev()
+                // Moving on from a zikr reads it, also one without a counter (nothing else would mark that one).
+                if (dir > 0 && from <= reached) reached = maxOf(reached, rn.index)
                 arScroll.scrollTo(0, 0)
                 render()
             }

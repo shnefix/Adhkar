@@ -75,7 +75,6 @@
     <string name="widget_pin_failed">The widget could not be added. Please try again.</string>
     <string name="widgets">Widgets</string>
     <string name="widget_preview_unavailable">Preview unavailable</string>
-    <string name="available_widgets">Available widgets</string>
     <string name="pick_widget_subtitle">Pick one to add to your home screen</string>
     <string name="small_grid">SMALL · 2×2</string>
     <string name="medium_grid">MEDIUM · 4×2</string>
@@ -188,7 +187,6 @@
     <string name="nudge_setting_summary">%1$d min before Dhuhr / Maghrib · tap to change</string>
     <string name="nudge_setting_off">Off</string>
     <string name="nudge_lead_title">How early?</string>
-    <string name="nudge_lead_option">%1$d min before Dhuhr / Maghrib</string>
     <string name="label_title">Title</string>
     <string name="reminder_title_hint">e.g. Afternoon azkar</string>
     <string name="label_message">Message</string>
@@ -207,7 +205,6 @@
     <string name="new_folder_name">New folder name</string>
     <string name="new_folder_hint">e.g. Travel, Ramadan, Exams</string>
     <string name="save_zikr">Save zikr</string>
-    <string name="collection_complete">Collection complete</string>
     <string name="back_to_home">Back to Home</string>
     <string name="customize">Customize</string>
     <string name="done">Done</string>
@@ -497,23 +494,11 @@
     <string name="zikr_source_grade_hint">Grade, e.g. Sahih</string>
     <string name="focus_mode">Focus mode</string>
     <string name="focus_mode_summary">While reading, show only the zikr and the counting ring: no title, numbers, source or slider; the back button stays</string>
-    <string name="source_tab_hadith">Hadith</string>
-    <string name="source_tab_chain">Chain</string>
-    <string name="source_tab_sources">Takhrij</string>
-    <string name="source_show_chain">Show full chain</string>
     <string name="source_chain_title">Chain of narrators</string>
-    <string name="source_narrator">Narrator</string>
-    <string name="source_grade">Grade</string>
     <string name="source_copy">Copy hadith</string>
     <string name="source_copied">Hadith copied</string>
     <string name="source_back_to_zikr">Back to zikr</string>
     <string name="source_close">Close</string>
-    <string name="source_style">Source page</string>
-    <string name="source_style_tabs">Tabs on the card</string>
-    <string name="source_style_sheet">Sheet over the reader</string>
-    <string name="source_style_pick_sub">How each zikr’s hadith, chain and takhrij open when you tap the source button</string>
-    <string name="source_style_tabs_sub">The card turns over; switch between Hadith, Chain and Takhrij</string>
-    <string name="source_style_sheet_sub">A panel slides up while the zikr stays behind it</string>
     <string name="nudge_lead_sub">If a tracked session isn’t done yet, you get a gentle reminder this long before the prayer</string>
     <string name="nudge_lead_big">%1$d</string>
     <string name="nudge_lead_unit">minutes before Dhuhr / Maghrib</string>
@@ -589,7 +574,6 @@
     <string name="show_hidden_cards">Show hidden azkar</string>
     <string name="home_style_colorful">Colorful</string>
     <string name="home_style_plain">Plain</string>
-    <string name="azkar_count">%d azkar</string>
     <!-- Updates (update/Updates.kt, ui/UpdatePrompt.kt) -->
     <string name="update_title">Update available</string>
     <string name="update_message">Adhkar %1$s is ready to install. You have version %2$s.</string>
@@ -611,4 +595,8 @@
     <string name="update_auto_summary">When you open the app, at most twice a day, ask GitHub whether a new version is out. Nothing about you is sent.</string>
     <string name="update_check_now">Check now</string>
     <string name="update_version">Version %1$s</string>
+    <!-- Home: reminders are on but notifications are blocked -->
+    <string name="home_reminders_title">Turn on reminders</string>
+    <string name="home_reminders_message">Morning and evening reminders are ready, but notifications are off for Adhkar, so they can’t reach you.</string>
+    <string name="home_reminders_turn_on">Turn on</string>
 </resources>

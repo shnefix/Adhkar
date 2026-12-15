@@ -135,7 +135,14 @@ class LibraryFragment : Fragment(R.layout.fragment_library), HandlesOwnInsets {
     private fun refresh(content: AzkarContent? = latestContent) {
         val current = content ?: return
         val ctx = requireContext()
-        val counts = current.zikrs.groupingBy { it.folderId }.eachCount()
+        // Counts are what the reader opens; [totals] also has the hidden azkar, so a folder of only those isn't "empty".
+        val totals = current.zikrs.groupingBy { it.folderId }.eachCount()
+        val counts = com.azkar.app.data.Visibility.counts(current.zikrs, Store.hiddenZikrs())
+        fun countLabel(id: String?): String {
+            val visible = counts[id] ?: 0
+            val hidden = (totals[id] ?: 0) - visible
+            return if (visible == 0 && hidden > 0) resources.getQuantityString(R.plurals.hidden_count, hidden, hidden) else azkarCount(ctx, visible)
+        }
         val teal = ctx.getColor(R.color.teal)
         val gold = ctx.getColor(R.color.gold)
         val list = ArrayList<Card>()
@@ -149,20 +156,20 @@ class LibraryFragment : Fragment(R.layout.fragment_library), HandlesOwnInsets {
         view?.findViewById<TextView>(R.id.title)?.let { t -> parent?.let { t.text = Store.folderName(it) } }
 
         // Inside a folder that also has azkar of its own: one card for them, first.
-        val own = parent?.let { counts[it] } ?: 0
+        val own = parent?.let { totals[it] } ?: 0
         if (parent != null && own > 0) list.add(
-            Card("own:$parent", getString(R.string.this_folder_azkar), azkarCount(ctx, own), null,
+            Card("own:$parent", getString(R.string.this_folder_azkar), countLabel(parent), null,
                 R.drawable.ic_book_1p75, teal, false) { nav().push(FolderFragment.of(parent)) }
         )
 
         shown.forEach { f ->
             val isDefault = Store.isDefaultFolder(f.id)
             val sub = kids[f.id] ?: 0
-            val n = counts[f.id] ?: 0
+            val n = totals[f.id] ?: 0
             val countText = when {
-                sub == 0 -> azkarCount(ctx, n)
+                sub == 0 -> countLabel(f.id)
                 n == 0 -> resources.getQuantityString(R.plurals.folder_count, sub, sub)
-                else -> getString(R.string.folders_and_azkar, resources.getQuantityString(R.plurals.folder_count, sub, sub), azkarCount(ctx, n))
+                else -> getString(R.string.folders_and_azkar, resources.getQuantityString(R.plurals.folder_count, sub, sub), countLabel(f.id))
             }
             val book = isDefault && sub == 0
             list.add(
@@ -176,14 +183,14 @@ class LibraryFragment : Fragment(R.layout.fragment_library), HandlesOwnInsets {
             )
         }
 
-        val anytime = if (parent == null) counts[null] ?: 0 else 0
+        val anytime = if (parent == null) totals[null] ?: 0 else 0
 
         if (anytime > 0) {
             list.add(
                 Card(
                     Store.ANYTIME,
                     getString(R.string.anytime),
-                    azkarCount(ctx, anytime),
+                    countLabel(null),
                     null,
                     R.drawable.ic_folder_1p75,
                     gold,

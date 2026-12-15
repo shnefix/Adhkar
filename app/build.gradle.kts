@@ -49,6 +49,18 @@ android {
         // Release blockers fail the build; everything else stays a warning.
         abortOnError = true
     }
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true   // the screen tests (Robolectric) inflate the real layouts
+            isReturnDefaultValues = true       // android.util.Log in plain unit tests
+            all {
+                // Store is one object per process: a class of its own keeps one screen test's app out of the next.
+                it.setForkEvery(1)
+                it.maxHeapSize = "1g"
+                if (project.hasProperty("writeLibrary")) it.systemProperty("writeLibrary", "true")
+            }
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -87,6 +99,8 @@ dependencies {
     implementation(libs.adhan)
     testImplementation(libs.junit)
     testImplementation(libs.org.json)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.rules)
     androidTestImplementation(libs.androidx.test.core)

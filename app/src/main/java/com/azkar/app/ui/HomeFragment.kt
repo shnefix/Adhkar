@@ -15,16 +15,20 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.azkar.app.R
+import com.azkar.app.data.AppPrefs
 import com.azkar.app.data.AzkarContent
 import com.azkar.app.data.Folder
 import com.azkar.app.data.HomePrefs
 import com.azkar.app.data.Store
+import com.azkar.app.data.Visibility
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class HomeFragment : Fragment(R.layout.fragment_home), HandlesOwnInsets {
     private val viewModel: HomeViewModel by viewModels()
+
+    private val notifications = NotificationAccess(this)
 
     private enum class Kind { SMALL, HERO, WIDE }
 
@@ -34,10 +38,19 @@ class HomeFragment : Fragment(R.layout.fragment_home), HandlesOwnInsets {
         view.findViewById<View>(R.id.btn_notifications).setOnClickListener { nav().push(RemindersFragment()) }
         view.findViewById<View>(R.id.btn_settings).setOnClickListener { nav().push(SettingsFragment()) }
         view.findViewById<View>(R.id.btn_customize).setOnClickListener { nav().push(CustomizeHomeFragment()) }
+        view.findViewById<View>(R.id.btn_reminders_on).setOnClickListener {
+            notifications.request { if (this.view != null) renderRemindersCard() }
+        }
+        view.findViewById<View>(R.id.btn_reminders_later).setOnClickListener {
+            AppPrefs.dismissRemindersCard()
+            renderRemindersCard()
+        }
         val sections = view.findViewById<LinearLayout>(R.id.sections)
 
         fun render(content: AzkarContent) {
             sections.removeAllViews()
+            val totals = content.zikrs.groupingBy { it.folderId }.eachCount()
+            val counts = Visibility.counts(content.zikrs, Store.hiddenZikrs())
             val tinted = Store.homeStyle() != HomePrefs.STYLE_PLAIN
 
             fun open(f: Folder) {
@@ -62,9 +75,11 @@ class HomeFragment : Fragment(R.layout.fragment_home), HandlesOwnInsets {
                     arabicSp = when (kind) { Kind.HERO -> 32f; Kind.WIDE -> 24f; Kind.SMALL -> 22f }
                 )
                 val sub = v.findViewById<TextView>(R.id.sub)
-                val n = Store.zikrsIn(f.id).size
+                val n = counts[f.id] ?: 0   // what the reader opens: hidden azkar are not counted
+                val nHidden = (totals[f.id] ?: 0) - n
                 val subText = when {
-                    n > 0 -> getString(R.string.azkar_count, n)
+                    n > 0 -> azkarCount(ctx, n)
+                    nHidden > 0 -> resources.getQuantityString(R.plurals.hidden_count, nHidden, nHidden)
                     !builtIn -> getString(R.string.your_folder)
                     else -> ""
                 }
@@ -150,6 +165,21 @@ class HomeFragment : Fragment(R.layout.fragment_home), HandlesOwnInsets {
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        renderRemindersCard()   // notifications may have been switched on or off in system settings meanwhile
+    }
+
+    /**
+     * The morning and evening reminders are on from the start, but Android 13+ shows nothing until the user allows
+     * notifications: without this card a new user would never learn that their reminders can't reach them.
+     */
+    private fun renderRemindersCard() {
+        val wanted = AppPrefs.remindersCardOn() && AppPrefs.notificationsOn() && Store.schedules().any { it.enabled }
+        view?.findViewById<View>(R.id.reminders_card)?.visibility =
+            if (wanted && !notifications.granted()) View.VISIBLE else View.GONE
     }
 
     private companion object {

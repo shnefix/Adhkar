@@ -1,6 +1,6 @@
 package com.azkar.app.data
 
-/** Ids of the built-in folders in assets/default_folders.json. Keep them in sync with that file. */
+/** Ids of the built-in folders in assets/default_folders.json. Keep them in sync with that file (DefaultFoldersAssetTest checks). */
 object DefaultFolders {
     const val ISTIGHFAR = "d_1"
     const val WAKE = "d_9"
@@ -51,6 +51,16 @@ object DefaultFolders {
     val ADDED_IN_V13: Set<String> = (43..159).map { "d_$it" }.toSet()
 
     const val TASABIH = "d_18"       // تسابيح
+
+    /** Every folder in assets/default_folders.json (2, 10 and 15 were dropped over time). */
+    val BUILT_IN: Set<String> = (1..159).filter { it !in setOf(2, 10, 15) }.map { "d_$it" }.toSet()
+
+    /** The ones marked "home" in that file; every other built-in folder starts hidden from Home. */
+    val ON_HOME: Set<String> = setOf(ISTIGHFAR, WAKE, EVENING, SLEEP, MORNING, TASABIH)
+
+    /** [BUILT_IN], or a folder an upgrade made: the Library's parent folders and those inside «فوائد وتنبيهات». */
+    fun isBuiltIn(id: String): Boolean =
+        id in BUILT_IN || id == "g_notes" || FolderGroups.ALL.any { it.id == id } || id.startsWith("n_") || id.startsWith("nt_")
 
     /** Default folders shown first on Home: tasabih (in the short-azkar folder's place), then the day in order. */
     val HOME_ORDER = listOf(TASABIH, WAKE, MORNING, EVENING, SLEEP, ISTIGHFAR)

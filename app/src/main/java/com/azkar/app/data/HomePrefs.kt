@@ -35,17 +35,13 @@ class HomePrefs {
     private fun readIds(key: String): Set<String> =
         try { LegacyJson.parseIds(sp.getString(key, "[]") ?: "[]") } catch (_: Exception) { emptySet() }
 
-    private fun savedOrder(): List<String> = savedOrderCache ?: run {
+    /** The order as saved; empty when there is none. */
+    fun savedOrder(): List<String> = savedOrderCache ?: run {
         (if (sp.contains(K_ORDER)) readIds(K_ORDER).toList() else emptyList()).also { savedOrderCache = it }
     }
 
     /** The saved order, keeping only folders in [valid]; folders it doesn't know yet follow in [valid]'s order. */
-    fun order(valid: List<String>): List<String> {
-        val validSet = valid.toHashSet()
-        val kept = savedOrder().filter { it in validSet }.distinct()
-        val keptSet = kept.toHashSet()
-        return kept + valid.filter { it !in keptSet }
-    }
+    fun order(valid: List<String>): List<String> = order(savedOrder(), valid)
 
     fun setOrder(order: List<String>) {
         savedOrderCache = order.toList()
@@ -79,7 +75,21 @@ class HomePrefs {
         sp.edit().putString(K_HIDDEN_ZIKRS, JSONArray(hiddenZikrState.value.toList()).toString()).apply()
     }
 
+    @Synchronized
+    fun replaceHiddenZikrs(ids: Set<String>) {
+        hiddenZikrState.value = ids
+        sp.edit().putString(K_HIDDEN_ZIKRS, JSONArray(ids.toList()).toString()).apply()
+    }
+
     companion object {
+        /** [saved] without the folders that aren't in [valid], then the rest of [valid] in its own order. */
+        fun order(saved: List<String>, valid: List<String>): List<String> {
+            val validSet = valid.toHashSet()
+            val kept = saved.filter { it in validSet }.distinct()
+            val keptSet = kept.toHashSet()
+            return kept + valid.filter { it !in keptSet }
+        }
+
         const val STYLE_TINTED = "tinted"
         const val STYLE_PLAIN = "plain"
         private const val K_STYLE = "home_style"
