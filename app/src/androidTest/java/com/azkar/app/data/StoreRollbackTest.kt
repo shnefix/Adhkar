@@ -14,15 +14,25 @@ import org.junit.runner.RunWith
 import java.lang.reflect.Field
 import java.util.concurrent.atomic.AtomicBoolean
 
+/**
+ * Puts its own sample data into [Store], which is one object for the whole test run: it waits for the app's own startup
+ * first (which would otherwise write over the sample), and gives the app's data and settings back afterwards.
+ */
 @RunWith(AndroidJUnit4::class)
 class StoreRollbackTest {
     private lateinit var context: Context
     private lateinit var dao: ControlledDao
     private lateinit var repository: AzkarRepository
+    private lateinit var savedFields: Map<String, Any?>
+    private lateinit var savedSettings: Map<String, Any?>
 
     @Before
     fun setUp() = runBlocking {
         context = ApplicationProvider.getApplicationContext()
+        Store.init(context)
+        Store.awaitReady()
+        savedFields = REPLACED_FIELDS.associateWith { field<Any?>(it) }
+        savedSettings = context.getSharedPreferences("azkar", Context.MODE_PRIVATE).all.toMap()
         context.getSharedPreferences("azkar", Context.MODE_PRIVATE).edit().clear().commit()
         dao = ControlledDao()
         repository = AzkarRepository(dao)
@@ -32,7 +42,22 @@ class StoreRollbackTest {
 
     @After
     fun tearDown() {
-        context.getSharedPreferences("azkar", Context.MODE_PRIVATE).edit().clear().commit()
+        if (!::savedSettings.isInitialized) return   // startup failed: nothing was replaced
+        savedFields.forEach { (name, value) -> setField(name, value) }
+        field<AtomicBoolean>("widgetRefreshPending").set(false)
+        context.getSharedPreferences("azkar", Context.MODE_PRIVATE).edit().clear().apply {
+            savedSettings.forEach { (key, value) ->
+                @Suppress("UNCHECKED_CAST")
+                when (value) {
+                    is Boolean -> putBoolean(key, value)
+                    is Int -> putInt(key, value)
+                    is Long -> putLong(key, value)
+                    is Float -> putFloat(key, value)
+                    is String -> putString(key, value)
+                    is Set<*> -> putStringSet(key, value as Set<String>)
+                }
+            }
+        }.commit()
     }
 
     @Test
@@ -141,6 +166,9 @@ class StoreRollbackTest {
     }
 
     private companion object {
+        /** The fields of [Store] that [installStoreSnapshot] replaces. */
+        val REPLACED_FIELDS = listOf("sp", "appCtx", "repository", "zCache", "fCache", "sCache", "cacheGeneration", "initResult")
+
         val initialContent = AzkarContent(
             folders = listOf(Folder("initial", "Initial")),
             zikrs = emptyList(),
